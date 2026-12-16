@@ -262,9 +262,9 @@ $('form').onsubmit=async e=>{
 /* ---------- lista ---------- */
 function months(){
  const s=new Set(items.map(x=>mk(x.data)).filter(Boolean));s.add(mk(today()));
- const sel=$('fMes'),v=sel.dataset.v??mk(today());
+ const sel=$('fMes'),v=sel.dataset.v??'';
  sel.innerHTML='<option value="">Todos os meses</option>'+[...s].sort().reverse().map(m=>{const[y,mm]=m.split('-');const n=new Date(+y,+mm-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return`<option value="${m}">${n[0].toUpperCase()+n.slice(1)}</option>`}).join('');
- sel.value=v;if(sel.value!==v)sel.value=mk(today());
+ sel.value=v;if(sel.value!==v)sel.value='';
 }
 function view(){const m=$('fMes').value,s=$('fSt').value;return items.filter(x=>(!m||mk(x.data)===m)&&(!s||(s==='l')===!!x.lancada)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0))}
 function render(){
