@@ -87,6 +87,11 @@ a.tag{color:var(--acc);font-weight:600}
 .ch[data-h=nw]{left:0;top:0}.ch[data-h=ne]{left:100%;top:0}.ch[data-h=sw]{left:0;top:100%}.ch[data-h=se]{left:100%;top:100%}
 .cacts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 .cacts .no{background:#ffffff22;color:#fff}
+#lock{position:fixed;inset:0;z-index:70;background:var(--soft);display:grid;place-items:center;text-align:center;padding:24px}
+#lock>div{display:grid;gap:14px;justify-items:center;max-width:340px}
+#lock h2{font-size:28px;font-weight:800}
+#lock p{margin:0;color:var(--mut)}
+.quem{font-size:14px;color:var(--mut);margin:-10px 0 14px}
 </style>
 </head>
 <body>
@@ -97,6 +102,7 @@ a.tag{color:var(--acc);font-weight:600}
    <h1>Notas do cartão</h1>
    <button class="cfgb" id="btnCfg" aria-label="Configurações"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
+  <p class="quem" id="quem"></p>
   <p>Fotografe a nota, confira os dados e salve. A foto vai para o Drive e a despesa para a planilha.</p>
   <div class="cta">
    <button class="big" id="btnFoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Fotografar nota</button>
@@ -115,14 +121,23 @@ a.tag{color:var(--acc);font-weight:600}
 <section id="cfg" class="panel hide">
  <div class="wrap">
   <form id="cfgForm">
-   <h2>Configurar</h2>
-   <p class="msg" id="cfgMsg">Cole a URL do Apps Script e o código de acesso (veja o LEIA-ME). Fica salvo só neste aparelho.</p>
+   <h2>Entrar</h2>
+   <p class="msg" id="cfgMsg">Use o usuário e a senha que você recebeu.</p>
    <div class="fg">
-    <label class="w">URL do Apps Script<input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" required></label>
-    <label class="w">Código de acesso<input id="cTok" autocomplete="off" required></label>
+    <label>Usuário<input id="cUser" autocomplete="username" autocapitalize="words" required></label>
+    <label>Senha<input id="cPass" type="password" autocomplete="current-password" inputmode="numeric" required></label>
    </div>
-   <div class="acts"><button class="ok" type="submit" id="cSave">Salvar e testar</button><button class="no" type="button" id="cCanc">Fechar</button></div>
+   <div class="acts"><button class="ok" type="submit" id="cSave">Entrar</button></div>
   </form>
+  <div id="conta" class="hide">
+   <h2>Conta</h2>
+   <p class="msg" id="contaMsg"></p>
+   <div class="acts">
+    <button class="ok hide" type="button" id="cBio">Ativar desbloqueio do celular</button>
+    <button class="no" type="button" id="cSair">Sair</button>
+    <button class="no" type="button" id="cCanc">Fechar</button>
+   </div>
+  </div>
  </div>
 </section>
 
@@ -156,6 +171,7 @@ a.tag{color:var(--acc);font-weight:600}
   <div class="bar">
    <h2>Despesas</h2>
    <select id="fMes" aria-label="Mês"></select>
+   <select id="fResp" aria-label="Pessoa" class="hide"></select>
    <select id="fSt" aria-label="Status"><option value="">Todas</option><option value="p">Pendentes</option><option value="l">Lançadas</option></select>
    <button class="exp" id="btnCsv">Exportar CSV</button>
   </div>
@@ -167,6 +183,12 @@ a.tag{color:var(--acc);font-weight:600}
  <div class="cbox" id="cBox"><img id="cImg" alt="Foto para recortar"><div class="crect" id="cRect"><span class="ch" data-h="nw"></span><span class="ch" data-h="ne"></span><span class="ch" data-h="sw"></span><span class="ch" data-h="se"></span></div></div>
  <div class="cacts"><button type="button" class="ok" id="cOk">Usar recorte</button><button type="button" class="no" id="cFull">Usar foto inteira</button></div>
 </div>
+<div id="lock" class="hide"><div>
+ <h2>Notas do cartão</h2>
+ <p id="lockMsg">Use o desbloqueio do celular para entrar.</p>
+ <button class="big" id="lockBtn">Desbloquear</button>
+ <button class="ghost" id="lockSenha">Entrar com senha</button>
+</div></div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -184,30 +206,72 @@ const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTi
 const st=(t,err)=>{const e=$('st');e.textContent=t||'';e.className='st'+(err?' err':'')};
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 
-/* ---------- configuração (URL + código) ---------- */
-let cfg=ls.get('notas-cfg',{url:'',token:''});
-(()=>{ // aceita link de configuração: ...#u=URL&t=CODIGO
- const h=new URLSearchParams(location.hash.slice(1));
- if(h.get('u')&&h.get('t')){cfg={url:h.get('u'),token:h.get('t')};ls.set('notas-cfg',cfg);history.replaceState(null,'',location.pathname)}
-})();
-const ready=()=>cfg.url&&cfg.token;
-function openCfg(msg){$('cUrl').value=cfg.url;$('cTok').value=cfg.token;$('cfgMsg').textContent=msg||'Cole a URL do Apps Script e o código de acesso (veja o LEIA-ME). Fica salvo só neste aparelho.';$('cfgMsg').className='msg';$('cfg').classList.remove('hide');$('cfg').scrollIntoView({behavior:'smooth'})}
+/* ---------- login por pessoa ---------- */
+const URL_PADRAO='https://script.google.com/macros/s/AKfycbxNEBOKWQ7N60E5FH9VErdYkRyAkGhHuax3tf0jDFxx4bzd-0ASXDNpM5EYWo8in7I/exec';
+let cfg=ls.get('notas-cfg',{});
+delete cfg.token;if(!cfg.url)cfg.url=URL_PADRAO;
+(()=>{const h=new URLSearchParams(location.hash.slice(1));if(h.get('u')){cfg.url=h.get('u');history.replaceState(null,'',location.pathname)}ls.set('notas-cfg',cfg)})();
+const ready=()=>!!(cfg.url&&cfg.sessao);
+let desbloqueado=!cfg.bio;
+const quem=()=>{$('quem').textContent=ready()?'Olá, '+cfg.nome+(cfg.admin?' · você vê as notas de todos':''):''};
+function openCfg(msg,err){
+ const logado=ready();
+ $('cfgForm').classList.toggle('hide',logado);$('conta').classList.toggle('hide',!logado);
+ if(logado){$('contaMsg').textContent='Conectado como '+cfg.nome+(cfg.admin?' (admin).':'.');bioBtn()}
+ else{$('cfgMsg').textContent=msg||'Use o usuário e a senha que você recebeu.';$('cfgMsg').className='msg'+(err?' err':'')}
+ $('cfg').classList.remove('hide');$('cfg').scrollIntoView({behavior:'smooth'});
+ if(!logado)setTimeout(()=>$('cUser').focus(),300);
+}
+function sair(msg){cfg={url:cfg.url};ls.set('notas-cfg',cfg);desbloqueado=true;items=[];cache();render();quem();openCfg(msg,!!msg)}
 $('btnCfg').onclick=()=>openCfg();
 $('cCanc').onclick=()=>$('cfg').classList.add('hide');
+$('cSair').onclick=()=>sair();
 $('cfgForm').onsubmit=async e=>{
  e.preventDefault();const b=$('cSave');b.disabled=true;
- const novo={url:$('cUrl').value.trim(),token:$('cTok').value.trim()};
- try{await api('ping',{},novo);cfg=novo;ls.set('notas-cfg',cfg);$('cfg').classList.add('hide');toast('Conectado');carregar()}
- catch(err){$('cfgMsg').textContent='Não conectou: '+err.message;$('cfgMsg').className='msg err'}
+ try{
+  const j=await api('login',{usuario:$('cUser').value.trim(),senha:$('cPass').value.trim()});
+  cfg={url:cfg.url,sessao:j.sessao,nome:j.nome,admin:!!j.admin};ls.set('notas-cfg',cfg);desbloqueado=true;
+  $('cPass').value='';quem();toast('Olá, '+j.nome);items=[];carregar();
+  if(await bioDisp())openCfg();else $('cfg').classList.add('hide');
+ }catch(err){$('cfgMsg').textContent=err.message;$('cfgMsg').className='msg err'}
  b.disabled=false;
 };
 
+/* desbloqueio do celular (digital / Face ID / PIN do aparelho) */
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const b64u={enc:a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),dec:t=>Uint8Array.from(atob(t.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))};
+async function bioDisp(){try{return !!(window.PublicKeyCredential&&await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable())}catch(e){return false}}
+async function bioBtn(){const b=$('cBio'),ok=await bioDisp();b.className=cfg.bio?'no':'ok';b.classList.toggle('hide',!ok);b.textContent=cfg.bio?'Desativar desbloqueio do celular':'Ativar desbloqueio do celular (digital / Face ID)'}
+$('cBio').onclick=async()=>{
+ if(cfg.bio){delete cfg.bio;ls.set('notas-cfg',cfg);toast('Desbloqueio desativado');return bioBtn()}
+ try{
+  const c=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Notas do Cartão',id:location.hostname},user:{id:rnd(16),name:cfg.nome,displayName:cfg.nome},pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],authenticatorSelection:{authenticatorAttachment:'platform',userVerification:'required',residentKey:'discouraged'},timeout:60000,attestation:'none'}});
+  cfg.bio=b64u.enc(c.rawId);ls.set('notas-cfg',cfg);toast('Desbloqueio ativado');bioBtn();$('cfg').classList.add('hide');
+ }catch(err){toast(err.name==='NotAllowedError'?'Cancelado':'Não ativou: '+err.message)}
+};
+async function desbloquear(){
+ try{
+  await navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,allowCredentials:[{type:'public-key',id:b64u.dec(cfg.bio),transports:['internal']}],userVerification:'required',timeout:60000}});
+  desbloqueado=true;$('lock').classList.add('hide');carregar();
+ }catch(err){$('lockMsg').textContent='Não desbloqueou. Toque em Desbloquear de novo ou entre com a senha.'}
+}
+function travar(){desbloqueado=false;$('lockMsg').textContent='Use o desbloqueio do celular para entrar.';$('lock').classList.remove('hide')}
+$('lockBtn').onclick=desbloquear;
+$('lockSenha').onclick=()=>{$('lock').classList.add('hide');sair()};
+let saiuEm=0;
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){saiuEm=Date.now();return}
+ if(ready()&&cfg.bio&&desbloqueado&&Date.now()-saiuEm>5*60*1000&&saiuEm)travar();
+});
+
 async function api(acao,dados,c=cfg){
- if(!c.url||!c.token)throw new Error('App não configurado.');
+ if(!c.url)throw new Error('App sem endereço do script.');
+ if(acao!=='login'&&!c.sessao)throw new Error('Entre com seu usuário.');
  let r;
- try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:c.token,acao,...dados}),redirect:'follow'})}
- catch(e){throw new Error(navigator.onLine?'Sem resposta do script. Confira a URL e se ele está implantado para "Qualquer pessoa".':'Sem internet.')}
- let j;try{j=await r.json()}catch(e){throw new Error('Resposta inválida do script. Confira a URL (deve terminar em /exec).')}
+ try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({sessao:c.sessao,acao,...dados}),redirect:'follow'})}
+ catch(e){throw new Error(navigator.onLine?'Sem resposta do script. Tente de novo.':'Sem internet.')}
+ let j;try{j=await r.json()}catch(e){throw new Error('Resposta inválida do script.')}
+ if(j.sessaoInvalida){setTimeout(()=>sair('Sua sessão expirou (senha trocada?). Entre de novo.'),0);throw new Error(j.erro)}
  if(!j.ok)throw new Error(j.erro||'Erro no script.');
  return j;
 }
@@ -216,7 +280,8 @@ async function api(acao,dados,c=cfg){
 let items=ls.get('notas-cache',[]),blob=null,editId=null;
 const cache=()=>ls.set('notas-cache',items);
 async function carregar(){
- if(!ready()){render();openCfg('Primeiro acesso: cole a URL do Apps Script e o código de acesso.');return}
+ if(!ready()){items=[];cache();render();openCfg();return}
+ if(!desbloqueado){travar();return}
  st('Atualizando…');
  try{const j=await api('listar');items=j.itens||[];cache();render();st('')}
  catch(err){render();st(err.message,1)}
@@ -312,8 +377,11 @@ function months(){
  const sel=$('fMes'),v=sel.dataset.v??'';
  sel.innerHTML='<option value="">Todos os meses</option>'+[...s].sort().reverse().map(m=>{const[y,mm]=m.split('-');const n=new Date(+y,+mm-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return`<option value="${m}">${n[0].toUpperCase()+n.slice(1)}</option>`}).join('');
  sel.value=v;if(sel.value!==v)sel.value='';
+ const fr=$('fResp');fr.classList.toggle('hide',!cfg.admin);
+ if(cfg.admin){const pv=fr.value,ps=[...new Set(items.map(x=>x.responsavel).filter(Boolean))].sort();
+  fr.innerHTML='<option value="">Todas as pessoas</option>'+ps.map(p=>`<option>${esc(p)}</option>`).join('');fr.value=ps.includes(pv)?pv:''}
 }
-function view(){const m=$('fMes').value,s=$('fSt').value;return items.filter(x=>(!m||mk(x.data)===m)&&(!s||(s==='l')===!!x.lancada)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0))}
+function view(){const m=$('fMes').value,s=$('fSt').value,p=cfg.admin?$('fResp').value:'';return items.filter(x=>(!m||mk(x.data)===m)&&(!s||(s==='l')===!!x.lancada)&&(!p||x.responsavel===p)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0))}
 function render(){
  months();const v=view();
  $('sTotal').textContent=brl(v.reduce((a,x)=>a+(+x.valor||0),0));
@@ -323,12 +391,12 @@ function render(){
  L.innerHTML=v.map(x=>`<div class="it${x.lancada?' done':''}" data-id="${esc(x.id)}">
   <div><h3>${esc(x.estabelecimento||'Sem nome')}</h3>
   <div class="m">${esc(fmtD(x.data))}${x.numero?' · Nota '+esc(x.numero):''}</div>
-  <div class="m"><span class="tag">${esc(x.categoria)}</span>${x.lancada?'<span class="tag">Lançada</span>':''}${/^https:\/\//.test(x.foto_url||'')?`<a class="tag" href="${esc(x.foto_url)}" target="_blank" rel="noopener">Ver foto</a>`:''}${esc(x.descricao)}</div></div>
+  <div class="m">${cfg.admin&&x.responsavel?`<span class="tag">${esc(x.responsavel)}</span>`:''}<span class="tag">${esc(x.categoria)}</span>${x.lancada?'<span class="tag">Lançada</span>':''}${/^https:\/\//.test(x.foto_url||'')?`<a class="tag" href="${esc(x.foto_url)}" target="_blank" rel="noopener">Ver foto</a>`:''}${esc(x.descricao)}</div></div>
   <div class="v">${esc(brl(x.valor))}</div>
   <div class="ia"><button class="lan" data-a="l">${x.lancada?'Desmarcar':'Marcar lançada'}</button><button data-a="c">Copiar</button><button data-a="e">Editar</button><button class="del" data-a="d">Excluir</button></div>
  </div>`).join('');
 }
-$('fMes').onchange=e=>{e.target.dataset.v=e.target.value;render()};$('fSt').onchange=render;
+$('fMes').onchange=e=>{e.target.dataset.v=e.target.value;render()};$('fResp').onchange=render;$('fSt').onchange=render;
 
 let pendDel=null;
 $('list').onclick=async e=>{
@@ -352,13 +420,13 @@ $('list').onclick=async e=>{
 $('btnCsv').onclick=()=>{
  const v=view();if(!v.length){toast('Nada para exportar');return}
  const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
- const rows=[['Data','Estabelecimento','CNPJ','Nº nota','Categoria','Pagamento','Valor','Descrição','Lançada','Foto'],...v.map(x=>[fmtD(x.data),x.estabelecimento,x.cnpj,x.numero,x.categoria,x.pagamento,(+x.valor).toFixed(2).replace('.',','),x.descricao,x.lancada?'Sim':'Não',x.foto_url||''])];
+ const rows=[['Data','Estabelecimento','CNPJ','Nº nota','Categoria','Pagamento','Valor','Descrição','Lançada','Foto','Responsável'],...v.map(x=>[fmtD(x.data),x.estabelecimento,x.cnpj,x.numero,x.categoria,x.pagamento,(+x.valor).toFixed(2).replace('.',','),x.descricao,x.lancada?'Sim':'Não',x.foto_url||'',x.responsavel||''])];
  const url=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
  const a=document.createElement('a');a.href=url;a.download='despesas-cartao-'+($('fMes').value||'todas')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
 };
 
 /* ---------- início ---------- */
-render();carregar();
+quem();render();carregar();
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ready()&&$('rev').classList.contains('hide'))carregar()});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
