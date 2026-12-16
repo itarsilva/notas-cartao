@@ -78,6 +78,15 @@ a.tag{color:var(--acc);font-weight:600}
 .empty{padding:40px 16px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:14px}
 #toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
 #toast.on{opacity:1}
+#crop{position:fixed;inset:0;z-index:60;background:#000e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom));color:#fff}
+#crop p{margin:0;font-size:14px;text-align:center;max-width:40ch}
+.cbox{position:relative;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;line-height:0}
+.cbox img{display:block;max-width:calc(100vw - 28px);max-height:66vh;pointer-events:none}
+.crect{position:absolute;border:2px solid #fff;box-shadow:0 0 0 9999px #000a;cursor:move;touch-action:none}
+.ch{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;border:4px solid var(--acc)}
+.ch[data-h=nw]{left:0;top:0}.ch[data-h=ne]{left:100%;top:0}.ch[data-h=sw]{left:0;top:100%}.ch[data-h=se]{left:100%;top:100%}
+.cacts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.cacts .no{background:#ffffff22;color:#fff}
 </style>
 </head>
 <body>
@@ -135,6 +144,7 @@ a.tag{color:var(--acc);font-weight:600}
    </div>
    <div class="acts">
     <button type="submit" class="ok" id="btnSalvar">Salvar despesa</button>
+    <button type="button" class="no" id="btnCrop">Recortar foto</button>
     <button type="button" class="no" id="btnCanc">Cancelar</button>
    </div>
   </form>
@@ -152,6 +162,11 @@ a.tag{color:var(--acc);font-weight:600}
   <div class="list" id="list"></div>
  </div>
 </main>
+<div id="crop" class="hide" role="dialog" aria-modal="true" aria-label="Recortar foto">
+ <p>Arraste os cantos para deixar só a nota no quadro.</p>
+ <div class="cbox" id="cBox"><img id="cImg" alt="Foto para recortar"><div class="crect" id="cRect"><span class="ch" data-h="nw"></span><span class="ch" data-h="ne"></span><span class="ch" data-h="sw"></span><span class="ch" data-h="se"></span></div></div>
+ <div class="cacts"><button type="button" class="ok" id="cOk">Usar recorte</button><button type="button" class="no" id="cFull">Usar foto inteira</button></div>
+</div>
 <div id="toast" role="status"></div>
 
 <script>
@@ -215,21 +230,52 @@ $('btnCanc').onclick=closeRev;
 function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('img')),'image/jpeg',.82)};im.onerror=()=>ko(new Error('img'));im.src=u})}
 const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
 
-$('fFoto').onchange=async e=>{
- const f=e.target.files[0];e.target.value='';if(!f)return;
- try{blob=await shrink(f)}catch(err){toast('Não consegui abrir essa imagem');return}
+let ultimaFoto=null;
+function cropper(file){return new Promise(ok=>{
+ const wrap=$('crop'),img=$('cImg'),R=$('cRect'),url=URL.createObjectURL(file);
+ let r={x:.05,y:.05,w:.9,h:.9},drag=null;
+ const draw=()=>{R.style.left=r.x*100+'%';R.style.top=r.y*100+'%';R.style.width=r.w*100+'%';R.style.height=r.h*100+'%'};
+ img.onload=()=>{draw();wrap.classList.remove('hide')};
+ img.onerror=()=>{URL.revokeObjectURL(url);ok(file)};
+ img.src=url;
+ R.onpointerdown=e=>{e.preventDefault();const b=img.getBoundingClientRect();drag={h:e.target.dataset.h||'m',sx:e.clientX,sy:e.clientY,o:{...r},W:b.width,H:b.height};try{R.setPointerCapture(e.pointerId)}catch(_){}};
+ R.onpointermove=e=>{if(!drag)return;e.preventDefault();
+  const dx=(e.clientX-drag.sx)/drag.W,dy=(e.clientY-drag.sy)/drag.H,o=drag.o,m=.08,h=drag.h;let{x,y,w,h:hh}=o;
+  if(h==='m'){x=Math.min(Math.max(0,o.x+dx),1-o.w);y=Math.min(Math.max(0,o.y+dy),1-o.h)}
+  else{
+   if(h.includes('w')){x=Math.min(Math.max(0,o.x+dx),o.x+o.w-m);w=o.x+o.w-x}
+   if(h.includes('e')){w=Math.min(Math.max(m,o.w+dx),1-o.x)}
+   if(h.includes('n')){y=Math.min(Math.max(0,o.y+dy),o.y+o.h-m);hh=o.y+o.h-y}
+   if(h.includes('s')){hh=Math.min(Math.max(m,o.h+dy),1-o.y)}
+  }
+  r={x,y,w,h:hh};draw()};
+ R.onpointerup=R.onpointercancel=()=>{drag=null};
+ const fim=inteira=>{wrap.classList.add('hide');
+  if(inteira){URL.revokeObjectURL(url);return ok(file)}
+  const W=img.naturalWidth,H=img.naturalHeight,c=document.createElement('canvas');
+  c.width=Math.max(1,Math.round(r.w*W));c.height=Math.max(1,Math.round(r.h*H));
+  c.getContext('2d').drawImage(img,r.x*W,r.y*H,c.width,c.height,0,0,c.width,c.height);
+  URL.revokeObjectURL(url);c.toBlob(b=>ok(b||file),'image/jpeg',.92)};
+ $('cOk').onclick=()=>fim(false);$('cFull').onclick=()=>fim(true);
+})}
+
+async function lerFoto(file){
+ ultimaFoto=file;
+ let rec;try{rec=await cropper(file);blob=await shrink(rec)}catch(err){toast('Não consegui abrir essa imagem');return}
  openRev(null,{data:today()},'Lendo a nota…','');
  const img=new Image();img.src=URL.createObjectURL(blob);img.alt='Foto da nota';$('prev').replaceChildren(img);
  const m=$('rvMsg');m.className='msg';m.innerHTML='<span class="spin"></span>Extraindo data, valor e estabelecimento…';
- $('btnSalvar').disabled=true;
+ $('btnSalvar').disabled=true;$('btnCrop').disabled=true;
  try{
   const j=await api('ler',{imagem:await b64(blob)});const d=j.dados||{};
   fill(d);
   m.textContent=d.confianca==='baixa'?'Leitura incerta: confira os campos com atenção.':'Dados lidos da nota. Confira antes de salvar.';
   $('rvTit').textContent='Confira os dados';
  }catch(err){m.className='msg err';m.textContent='Não consegui ler automaticamente ('+err.message+'). Preencha os campos.';$('rvTit').textContent='Preencha os dados'}
- $('btnSalvar').disabled=false;
-};
+ $('btnSalvar').disabled=false;$('btnCrop').disabled=false;
+}
+$('fFoto').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)lerFoto(f)};
+$('btnCrop').onclick=()=>{if(ultimaFoto)lerFoto(ultimaFoto)};
 
 function fill(d){
  $('fData').value=/^\d{4}-\d{2}-\d{2}$/.test(d.data||'')?d.data:today();
@@ -239,11 +285,12 @@ function fill(d){
  $('fPag').value=d.pagamento||'';$('fDesc').value=d.descricao||'';
 }
 function openRev(id,d,tit,msg){
+ $('btnCrop').classList.toggle('hide',!blob||!ultimaFoto);
  editId=id;fill(d);$('rvTit').textContent=tit;const m=$('rvMsg');m.className='msg';m.textContent=msg;
  if(!blob)$('prev').textContent=d.foto_url?'Foto salva no Drive':'Sem foto';
  $('rev').classList.remove('hide');$('rev').scrollIntoView({behavior:'smooth',block:'start'});
 }
-function closeRev(){$('rev').classList.add('hide');blob=null;editId=null;$('form').reset()}
+function closeRev(){$('rev').classList.add('hide');blob=null;ultimaFoto=null;editId=null;$('form').reset()}
 
 $('form').onsubmit=async e=>{
  e.preventDefault();const b=$('btnSalvar');b.disabled=true;b.textContent='Salvando…';
