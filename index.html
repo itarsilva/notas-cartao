@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Notas do Cartão</title>
+<meta name="theme-color" content="#0d7680">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Notas">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#141110);--soft:light-dark(#ffe3dc,#2a1d19);--ink:light-dark(#1a1817,#f3ece8);--mut:light-dark(#6b625e,#a99f9a);--line:light-dark(#ead6d0,#3a2d29);--acc:light-dark(#0d7680,#3fb3bd);--red:light-dark(#990f3d,#ff7a9e);--card:light-dark(#fff,#1d1715)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Poppins,system-ui,sans-serif;overflow-x:clip;padding-bottom:env(safe-area-inset-bottom)}
+h1,h2{margin:0;line-height:1.08}button,input,select,textarea{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;border:0;border-radius:12px;min-height:44px;padding:0 16px;font-weight:600}
+button:disabled{opacity:.6}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 16px}
+.hide{display:none!important}
+.ok{background:var(--acc);color:#fff}.no{background:var(--soft)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+header{background:var(--soft);padding:calc(20px + env(safe-area-inset-top)) 0 28px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+header h1{font-size:clamp(26px,5vw,40px);font-weight:800}
+.cfgb{background:transparent;min-height:44px;width:44px;padding:0;display:grid;place-items:center}
+header p{margin:6px 0 18px;color:var(--mut);max-width:60ch}
+.cta{display:flex;gap:10px;flex-wrap:wrap}
+.big{background:var(--acc);color:#fff;font-size:17px;min-height:56px;padding:0 24px;display:inline-flex;align-items:center;gap:10px}
+.ghost{background:transparent;border:2px solid var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:22px}
+.stat b{display:block;font-size:clamp(20px,4vw,30px);font-weight:800;line-height:1.1}
+.stat span{font-size:13px;color:var(--mut)}
+.stat.p b{color:var(--red)}
+.st{margin:12px 0 0;font-size:14px;color:var(--mut)}
+.st.err{color:var(--red)}
+
+.panel{padding:24px 0;border-bottom:1px solid var(--line)}
+.rv{display:grid;grid-template-columns:minmax(0,260px) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:700px){.rv{grid-template-columns:minmax(0,1fr)}}
+.ph{background:var(--soft);border-radius:14px;overflow:hidden;min-height:120px;display:grid;place-items:center;color:var(--mut);font-size:14px}
+.ph img{width:100%;display:block;max-height:420px;object-fit:contain}
+.panel h2{font-size:22px;margin-bottom:4px}
+.msg{font-size:14px;color:var(--mut);margin:0 0 14px}
+.msg.err{color:var(--red)}
+.fg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fg label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mut);font-weight:500}
+.fg .w{grid-column:1/-1}
+.fg input,.fg select,.fg textarea{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:10px 12px;min-height:44px}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.spin{width:18px;height:18px;border:3px solid currentColor;border-right-color:transparent;border-radius:50%;display:inline-block;animation:r .8s linear infinite;vertical-align:-3px;margin-right:6px}
+@keyframes r{to{transform:rotate(1turn)}}
+
+main{padding:24px 0 48px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:16px}
+.bar h2{font-size:22px;margin-right:auto}
+.bar select{border:1.5px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;min-height:44px}
+.exp{background:var(--ink);color:var(--bg)}
+.list{display:grid;gap:10px}
+.it{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;align-items:center;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--card)}
+.it.done{opacity:.62}
+.it h3{margin:0;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .m{font-size:13px;color:var(--mut)}
+.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--soft);color:var(--ink);margin-right:6px;text-decoration:none}
+a.tag{color:var(--acc);font-weight:600}
+.v{font-weight:700;font-size:17px;text-align:end;white-space:nowrap}
+.ia{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+.ia button{min-height:36px;padding:0 12px;font-size:14px;background:var(--soft);border-radius:9px}
+.ia .lan{background:var(--acc);color:#fff}
+.ia .del{background:transparent;color:var(--red)}
+.empty{padding:40px 16px;text-align:center;color:var(--mut);border:2px dashed var(--line);border-radius:14px}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Notas do cartão</h1>
+   <button class="cfgb" id="btnCfg" aria-label="Configurações"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+  </div>
+  <p>Fotografe a nota, confira os dados e salve. A foto vai para o Drive e a despesa para a planilha.</p>
+  <div class="cta">
+   <button class="big" id="btnFoto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Fotografar nota</button>
+   <button class="ghost" id="btnManual">Lançar sem foto</button>
+  </div>
+  <input type="file" id="fFoto" accept="image/*" capture="environment" class="hide">
+  <div class="stats">
+   <div class="stat"><b id="sTotal">R$ 0,00</b><span>Total no período</span></div>
+   <div class="stat"><b id="sQtd">0</b><span>Despesas</span></div>
+   <div class="stat p"><b id="sPend">0</b><span>Pendentes de lançar</span></div>
+  </div>
+  <p class="st" id="st"></p>
+ </div>
+</header>
+
+<section id="cfg" class="panel hide">
+ <div class="wrap">
+  <form id="cfgForm">
+   <h2>Configurar</h2>
+   <p class="msg" id="cfgMsg">Cole a URL do Apps Script e o código de acesso (veja o LEIA-ME). Fica salvo só neste aparelho.</p>
+   <div class="fg">
+    <label class="w">URL do Apps Script<input id="cUrl" type="url" placeholder="https://script.google.com/macros/s/…/exec" required></label>
+    <label class="w">Código de acesso<input id="cTok" autocomplete="off" required></label>
+   </div>
+   <div class="acts"><button class="ok" type="submit" id="cSave">Salvar e testar</button><button class="no" type="button" id="cCanc">Fechar</button></div>
+  </form>
+ </div>
+</section>
+
+<section id="rev" class="panel hide">
+ <div class="wrap rv">
+  <div class="ph" id="prev">Sem foto</div>
+  <form id="form">
+   <h2 id="rvTit">Confira os dados</h2>
+   <p class="msg" id="rvMsg"></p>
+   <div class="fg">
+    <label>Data<input type="date" id="fData" required></label>
+    <label>Valor (R$)<input id="fValor" inputmode="decimal" placeholder="0,00" required></label>
+    <label class="w">Estabelecimento<input id="fEst" required></label>
+    <label>CNPJ<input id="fCnpj" inputmode="numeric"></label>
+    <label>Nº da nota / cupom<input id="fNum"></label>
+    <label>Categoria<select id="fCat"></select></label>
+    <label>Forma de pagamento<input id="fPag" placeholder="Crédito"></label>
+    <label class="w">Descrição / motivo<textarea id="fDesc" rows="2" placeholder="Ex.: Uber até o cliente"></textarea></label>
+   </div>
+   <div class="acts">
+    <button type="submit" class="ok" id="btnSalvar">Salvar despesa</button>
+    <button type="button" class="no" id="btnCanc">Cancelar</button>
+   </div>
+  </form>
+ </div>
+</section>
+
+<main>
+ <div class="wrap">
+  <div class="bar">
+   <h2>Despesas</h2>
+   <select id="fMes" aria-label="Mês"></select>
+   <select id="fSt" aria-label="Status"><option value="">Todas</option><option value="p">Pendentes</option><option value="l">Lançadas</option></select>
+   <button class="exp" id="btnCsv">Exportar CSV</button>
+  </div>
+  <div class="list" id="list"></div>
+ </div>
+</main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const CATS=['Transporte (Uber/99/táxi)','Alimentação','Hospedagem','Combustível','Estacionamento','Pedágio','Passagem aérea','Material/Suprimentos','Outros'];
+$('fCat').innerHTML=CATS.map(c=>`<option>${c}</option>`).join('');
+const brl=n=>(+n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const fmtD=s=>s?s.split('-').reverse().join('/'):'';
+const mk=s=>(s||'').slice(0,7);
+const parseV=s=>{s=String(s||'').replace(/[^\d,.-]/g,'');if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');return Math.round(parseFloat(s)*100)/100||0};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('on'),2600)};
+const st=(t,err)=>{const e=$('st');e.textContent=t||'';e.className='st'+(err?' err':'')};
+const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- configuração (URL + código) ---------- */
+let cfg=ls.get('notas-cfg',{url:'',token:''});
+(()=>{ // aceita link de configuração: ...#u=URL&t=CODIGO
+ const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('u')&&h.get('t')){cfg={url:h.get('u'),token:h.get('t')};ls.set('notas-cfg',cfg);history.replaceState(null,'',location.pathname)}
+})();
+const ready=()=>cfg.url&&cfg.token;
+function openCfg(msg){$('cUrl').value=cfg.url;$('cTok').value=cfg.token;$('cfgMsg').textContent=msg||'Cole a URL do Apps Script e o código de acesso (veja o LEIA-ME). Fica salvo só neste aparelho.';$('cfgMsg').className='msg';$('cfg').classList.remove('hide');$('cfg').scrollIntoView({behavior:'smooth'})}
+$('btnCfg').onclick=()=>openCfg();
+$('cCanc').onclick=()=>$('cfg').classList.add('hide');
+$('cfgForm').onsubmit=async e=>{
+ e.preventDefault();const b=$('cSave');b.disabled=true;
+ const novo={url:$('cUrl').value.trim(),token:$('cTok').value.trim()};
+ try{await api('ping',{},novo);cfg=novo;ls.set('notas-cfg',cfg);$('cfg').classList.add('hide');toast('Conectado');carregar()}
+ catch(err){$('cfgMsg').textContent='Não conectou: '+err.message;$('cfgMsg').className='msg err'}
+ b.disabled=false;
+};
+
+async function api(acao,dados,c=cfg){
+ if(!c.url||!c.token)throw new Error('App não configurado.');
+ let r;
+ try{r=await fetch(c.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:c.token,acao,...dados}),redirect:'follow'})}
+ catch(e){throw new Error(navigator.onLine?'Sem resposta do script. Confira a URL e se ele está implantado para "Qualquer pessoa".':'Sem internet.')}
+ let j;try{j=await r.json()}catch(e){throw new Error('Resposta inválida do script. Confira a URL (deve terminar em /exec).')}
+ if(!j.ok)throw new Error(j.erro||'Erro no script.');
+ return j;
+}
+
+/* ---------- dados ---------- */
+let items=ls.get('notas-cache',[]),blob=null,editId=null;
+const cache=()=>ls.set('notas-cache',items);
+async function carregar(){
+ if(!ready()){render();openCfg('Primeiro acesso: cole a URL do Apps Script e o código de acesso.');return}
+ st('Atualizando…');
+ try{const j=await api('listar');items=j.itens||[];cache();render();st('')}
+ catch(err){render();st(err.message,1)}
+}
+
+/* ---------- foto ---------- */
+$('btnFoto').onclick=()=>{if(!ready())return openCfg();$('fFoto').click()};
+$('btnManual').onclick=()=>{if(!ready())return openCfg();blob=null;openRev(null,{data:today()},'Nova despesa','Preencha os dados.')};
+$('btnCanc').onclick=closeRev;
+
+function shrink(file){return new Promise((ok,ko)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const M=1600,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):ko(new Error('img')),'image/jpeg',.82)};im.onerror=()=>ko(new Error('img'));im.src=u})}
+const b64=b=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(b)});
+
+$('fFoto').onchange=async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ try{blob=await shrink(f)}catch(err){toast('Não consegui abrir essa imagem');return}
+ openRev(null,{data:today()},'Lendo a nota…','');
+ const img=new Image();img.src=URL.createObjectURL(blob);img.alt='Foto da nota';$('prev').replaceChildren(img);
+ const m=$('rvMsg');m.className='msg';m.innerHTML='<span class="spin"></span>Extraindo data, valor e estabelecimento…';
+ $('btnSalvar').disabled=true;
+ try{
+  const j=await api('ler',{imagem:await b64(blob)});const d=j.dados||{};
+  fill(d);
+  m.textContent=d.confianca==='baixa'?'Leitura incerta: confira os campos com atenção.':'Dados lidos da nota. Confira antes de salvar.';
+  $('rvTit').textContent='Confira os dados';
+ }catch(err){m.className='msg err';m.textContent='Não consegui ler automaticamente ('+err.message+'). Preencha os campos.';$('rvTit').textContent='Preencha os dados'}
+ $('btnSalvar').disabled=false;
+};
+
+function fill(d){
+ $('fData').value=/^\d{4}-\d{2}-\d{2}$/.test(d.data||'')?d.data:today();
+ $('fValor').value=d.valor?(+d.valor).toFixed(2).replace('.',','):'';
+ $('fEst').value=d.estabelecimento||'';$('fCnpj').value=d.cnpj||'';$('fNum').value=d.numero||'';
+ $('fCat').value=CATS.includes(d.categoria)?d.categoria:'Outros';
+ $('fPag').value=d.pagamento||'';$('fDesc').value=d.descricao||'';
+}
+function openRev(id,d,tit,msg){
+ editId=id;fill(d);$('rvTit').textContent=tit;const m=$('rvMsg');m.className='msg';m.textContent=msg;
+ if(!blob)$('prev').textContent=d.foto_url?'Foto salva no Drive':'Sem foto';
+ $('rev').classList.remove('hide');$('rev').scrollIntoView({behavior:'smooth',block:'start'});
+}
+function closeRev(){$('rev').classList.add('hide');blob=null;editId=null;$('form').reset()}
+
+$('form').onsubmit=async e=>{
+ e.preventDefault();const b=$('btnSalvar');b.disabled=true;b.textContent='Salvando…';
+ const old=items.find(x=>x.id===editId)||{};
+ const item={id:editId||'',data:$('fData').value,valor:parseV($('fValor').value),estabelecimento:$('fEst').value.trim(),
+  cnpj:$('fCnpj').value.replace(/\D/g,''),numero:$('fNum').value.trim(),categoria:$('fCat').value,
+  pagamento:$('fPag').value.trim(),descricao:$('fDesc').value.trim(),lancada:!!old.lancada};
+ try{
+  const j=await api('salvar',{item,imagem:blob?await b64(blob):''});
+  const i=items.findIndex(x=>x.id===j.item.id);if(i>-1)items[i]=j.item;else items.push(j.item);
+  cache();render();closeRev();toast(blob?'Salvo na planilha e foto no Drive':'Despesa salva');
+ }catch(err){$('rvMsg').className='msg err';$('rvMsg').textContent='Não salvou: '+err.message+' Tente de novo.'}
+ b.disabled=false;b.textContent='Salvar despesa';
+};
+
+/* ---------- lista ---------- */
+function months(){
+ const s=new Set(items.map(x=>mk(x.data)).filter(Boolean));s.add(mk(today()));
+ const sel=$('fMes'),v=sel.dataset.v??mk(today());
+ sel.innerHTML='<option value="">Todos os meses</option>'+[...s].sort().reverse().map(m=>{const[y,mm]=m.split('-');const n=new Date(+y,+mm-1,1).toLocaleDateString('pt-BR',{month:'long',year:'numeric'});return`<option value="${m}">${n[0].toUpperCase()+n.slice(1)}</option>`}).join('');
+ sel.value=v;if(sel.value!==v)sel.value=mk(today());
+}
+function view(){const m=$('fMes').value,s=$('fSt').value;return items.filter(x=>(!m||mk(x.data)===m)&&(!s||(s==='l')===!!x.lancada)).sort((a,b)=>(b.data||'').localeCompare(a.data||'')||(b.criado||0)-(a.criado||0))}
+function render(){
+ months();const v=view();
+ $('sTotal').textContent=brl(v.reduce((a,x)=>a+(+x.valor||0),0));
+ $('sQtd').textContent=v.length;$('sPend').textContent=v.filter(x=>!x.lancada).length;
+ const L=$('list');
+ if(!v.length){L.innerHTML='<div class="empty">Nenhuma despesa aqui. Toque em <b>Fotografar nota</b> para começar.</div>';return}
+ L.innerHTML=v.map(x=>`<div class="it${x.lancada?' done':''}" data-id="${esc(x.id)}">
+  <div><h3>${esc(x.estabelecimento||'Sem nome')}</h3>
+  <div class="m">${esc(fmtD(x.data))}${x.numero?' · Nota '+esc(x.numero):''}</div>
+  <div class="m"><span class="tag">${esc(x.categoria)}</span>${x.lancada?'<span class="tag">Lançada</span>':''}${/^https:\/\//.test(x.foto_url||'')?`<a class="tag" href="${esc(x.foto_url)}" target="_blank" rel="noopener">Ver foto</a>`:''}${esc(x.descricao)}</div></div>
+  <div class="v">${esc(brl(x.valor))}</div>
+  <div class="ia"><button class="lan" data-a="l">${x.lancada?'Desmarcar':'Marcar lançada'}</button><button data-a="c">Copiar</button><button data-a="e">Editar</button><button class="del" data-a="d">Excluir</button></div>
+ </div>`).join('');
+}
+$('fMes').onchange=e=>{e.target.dataset.v=e.target.value;render()};$('fSt').onchange=render;
+
+let pendDel=null;
+$('list').onclick=async e=>{
+ const b=e.target.closest('button[data-a]');if(!b)return;
+ const id=b.closest('.it').dataset.id,x=items.find(i=>i.id===id);if(!x)return;
+ const a=b.dataset.a;
+ if(a==='l'){b.disabled=true;try{const j=await api('salvar',{item:{...x,lancada:!x.lancada}});Object.assign(x,j.item);cache();render()}catch(err){toast(err.message);b.disabled=false}}
+ if(a==='c'){
+  const t=[fmtD(x.data),x.estabelecimento,x.cnpj,x.numero,x.categoria,x.pagamento,(+x.valor).toFixed(2).replace('.',','),x.descricao].join('\t');
+  try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(err){toast('Não foi possível copiar')}
+ }
+ if(a==='e'){blob=null;openRev(id,x,'Editar despesa','A foto atual continua no Drive.')}
+ if(a==='d'){
+  if(pendDel!==id){pendDel=id;b.textContent='Confirmar exclusão';setTimeout(()=>{if(pendDel===id){pendDel=null;render()}},3500);return}
+  pendDel=null;b.disabled=true;
+  try{await api('excluir',{id});items=items.filter(i=>i.id!==id);cache();render();toast('Excluída (a foto continua no Drive)')}catch(err){toast(err.message);render()}
+ }
+};
+
+/* ---------- CSV ---------- */
+$('btnCsv').onclick=()=>{
+ const v=view();if(!v.length){toast('Nada para exportar');return}
+ const q=s=>'"'+String(s??'').replace(/"/g,'""')+'"';
+ const rows=[['Data','Estabelecimento','CNPJ','Nº nota','Categoria','Pagamento','Valor','Descrição','Lançada','Foto'],...v.map(x=>[fmtD(x.data),x.estabelecimento,x.cnpj,x.numero,x.categoria,x.pagamento,(+x.valor).toFixed(2).replace('.',','),x.descricao,x.lancada?'Sim':'Não',x.foto_url||''])];
+ const url=URL.createObjectURL(new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv'}));
+ const a=document.createElement('a');a.href=url;a.download='despesas-cartao-'+($('fMes').value||'todas')+'.csv';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+
+/* ---------- início ---------- */
+render();carregar();
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ready()&&$('rev').classList.contains('hide'))carregar()});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
